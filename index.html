@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تحدي الذكاء الاصطناعي - مطور</title>
+<style>
+body{
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+    color:white;
+    text-align:center;
+    padding:20px;
+}
+.container{
+    max-width:700px;
+    margin:auto;
+    background:rgba(255,255,255,0.05);
+    padding:30px;
+    border-radius:15px;
+    box-shadow:0 0 25px rgba(0,255,255,0.4);
+}
+button{
+    display:block;
+    width:100%;
+    margin:10px 0;
+    padding:12px;
+    border:none;
+    border-radius:10px;
+    font-size:16px;
+    cursor:pointer;
+    transition:0.3s;
+}
+button:hover{
+    opacity:0.85;
+}
+.timer{
+    font-size:20px;
+    margin-bottom:15px;
+    color:#00ffff;
+    font-weight:bold;
+}
+.correct{color:#00ff00;font-weight:bold;}
+.wrong{color:#ff4444;font-weight:bold;}
+#leaderboard{
+    text-align:right;
+    font-size:14px;
+    margin-top:15px;
+}
+input{
+    padding:10px;
+    border-radius:8px;
+    border:none;
+    margin-bottom:10px;
+    width:70%;
+    font-size:16px;
+}
+.start-btn{
+    background:#00ffff;
+    color:black;
+    font-weight:bold;
+}
+</style>
+</head>
+<body>
+<div class="container" id="gameBox">
+    <h2>🤖 تحدي الذكاء الاصطناعي</h2>
+    <input type="text" id="playerName" placeholder="أدخل اسمك للبدء">
+    <button class="start-btn" onclick="startGame()">ابدأ التحدي 🚀</button>
+</div>
+
+<audio id="correctSound" src="https://www.soundjay.com/buttons/sounds/button-3.mp3"></audio>
+<audio id="wrongSound" src="https://www.soundjay.com/buttons/sounds/button-10.mp3"></audio>
+
+<script>
+const quiz = [
+    {question: "ما هو الذكاء الاصطناعي؟", answers:["آلة ميكانيكية","تقنية تحاكي التفكير البشري","نوع من الألعاب"], correct:1},
+    {question: "تعلم الآلة يعتمد على؟", answers:["التخمين","البيانات","الطاقة الشمسية"], correct:1},
+    {question: "التعرف على الوجه مثال على؟", answers:["الذكاء الاصطناعي","الكيمياء","الهندسة المدنية"], correct:0},
+    {question: "كلما زادت البيانات أصبح النموذج؟", answers:["أضعف","أدق","أبطأ دائماً"], correct:1},
+    {question: "روبوت يمكنه التعلم من التجارب يُسمى؟", answers:["روبوت عادي","روبوت ذكي","آلة بسيطة"], correct:1}
+];
+
+let currentQuestion=0;
+let score=0;
+let timer;
+let timeLeft=5;
+let player="";
+let leaderboard = JSON.parse(localStorage.getItem('aiLeaderboard') || '[]');
+
+function startGame(){
+    player = document.getElementById("playerName").value;
+    if(player.trim() === "") return alert("الرجاء إدخال الاسم أولاً");
+    currentQuestion=0;
+    score=0;
+    showQuestion();
+}
+
+function showQuestion(){
+    if(currentQuestion>=quiz.length){
+        endGame();
+        return;
+    }
+    const q = quiz[currentQuestion];
+    document.getElementById('gameBox').innerHTML =
+    `<div class='timer'>⏳ الوقت المتبقي: <span id='time'>${timeLeft}</span></div>`+
+    `<h3>${q.question}</h3>`+
+    `<div id='answers'></div>`;
+
+    const answersDiv=document.getElementById('answers');
+    q.answers.forEach((ans,i)=>{
+        const btn=document.createElement('button');
+        btn.innerText=ans;
+        btn.onclick=()=>checkAnswer(i);
+        answersDiv.appendChild(btn);
+    });
+
+    timeLeft=5;
+    clearInterval(timer);
+    timer=setInterval(()=>{
+        timeLeft--;
+        document.getElementById('time').innerText=timeLeft;
+        if(timeLeft<=0){
+            clearInterval(timer);
+            checkAnswer(-1); // وقت انتهى
+        }
+    },1000);
+}
+
+function checkAnswer(index){
+    clearInterval(timer);
+    const q=quiz[currentQuestion];
+    const correctSound=document.getElementById('correctSound');
+    const wrongSound=document.getElementById('wrongSound');
+
+    let message='';
+    if(index===q.correct){
+        score++;
+        correctSound.play();
+        message=`<span class='correct'>✅ إجابة صحيحة!</span>`;
+    } else {
+        wrongSound.play();
+        message=`<span class='wrong'>❌ إجابة خاطئة!</span> الإجابة الصحيحة: ${q.answers[q.correct]}`;
+    }
+
+    const answersDiv=document.getElementById('answers');
+    Array.from(answersDiv.children).forEach((btn,i)=>{
+        if(i===q.correct) btn.innerText+=' ✅';
+        else if(i===index) btn.innerText+=' ❌';
+        btn.disabled=true;
+    });
+
+    const msgDiv=document.createElement('div');
+    msgDiv.innerHTML=`<p>${message}</p>`;
+    answersDiv.appendChild(msgDiv);
+
+    setTimeout(()=>{
+        currentQuestion++;
+        showQuestion();
+    },1000);
+}
+
+function endGame(){
+    // عبارة شكر مختلفة لكل لاعب
+    const thankMessages=[
+        `شكراً ${player}! أنت مبدع حقاً! 🌟`,
+        `عمل رائع ${player}! لديك شغف بالذكاء الاصطناعي! 🤖`,
+        `أداء ممتاز ${player}! استمر في التعلم! 🚀`,
+        `رائع ${player}! مهاراتك في الذكاء الاصطناعي قوية! 💡`
+    ];
+    const randomThank=thankMessages[Math.floor(Math.random()*thankMessages.length)];
+
+    document.getElementById('gameBox').innerHTML=
+    `<h2>🎉 انتهى التحدي!</h2>`+
+    `<h3>نتيجتك: ${score} من ${quiz.length}</h3>`+
+    `<p>${randomThank}</p>`+
+    `<h4>قائمة الأسرع:</h4><div id='leaderboard'></div>`+
+    `<button onclick='startGame()'>إعادة اللعب 🔄</button>`;
+
+    // إضافة اللاعب للـ leaderboard
+    leaderboard.push({name:player,score:score,time:new Date().getTime()});
+    leaderboard.sort((a,b)=>b.score-a.score || a.time-b.time);
+    localStorage.setItem('aiLeaderboard',JSON.stringify(leaderboard));
+
+    // عرض أفضل 5
+    const lbDiv=document.getElementById('leaderboard');
+    lbDiv.innerHTML='';
+    leaderboard.slice(0,5).forEach((p,i)=>{
+        lbDiv.innerHTML+=`${i+1}. ${p.name} - ${p.score}/${quiz.length}<br>`;
+    });
+}
+</script>
+</body>
+</html>
